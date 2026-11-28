@@ -8,25 +8,30 @@ def handle_client(conn):
         if not data:
             break
         supported_apis = [
-        (18,),
+            (18, 0, 4),
+            (75, 0, 0)
         ]
         correlation_id = data[8:12]
         api_version = int.from_bytes(data[6:8], "big")
         err_code = 0 if api_version <= 4 else 35
-        api_keys = data[4:6]
         api_keys_len = len(supported_apis) + 1
-        min_version = 0
-        max_version = 4
         tag_buffer = data[23:23]
         throttle_time_ms = 0
         tag_buffer = 0
+        entries = b""
+        for api_key, min_v, max_v in supported_apis:
+            entries += (
+                struct.pack(">h", api_key)
+                + struct.pack(">h", min_v)
+                + struct.pack(">h", max_v)
+                + struct.pack(">b", tag_buffer)
+            )
+
+
         body = (
                 struct.pack(">h", err_code)
                 + struct.pack(">b", api_keys_len)
-                + api_keys
-                + struct.pack(">h", min_version)
-                + struct.pack(">h", max_version)
-                + struct.pack(">b", tag_buffer)
+                + entries
                 + struct.pack(">i", throttle_time_ms)
                 + struct.pack(">b", tag_buffer)
         )
